@@ -36,7 +36,7 @@ button{width:100%;margin-top:.8rem;font-size:1.1rem;font-weight:700;padding:.95r
 const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const normCode=s=>s.toLowerCase().trim().replace(/[\s_]+/g,'-');
 async function tryUnlock(code,save){
-  const v=await (await fetch('vault.json')).json();
+  const v=await (await fetch('vault.json?v='+Date.now(),{cache:'no-store'})).json();
   const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(normCode(code)),'PBKDF2',false,['deriveKey']);
   const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(v.salt),iterations:v.iter,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
   const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(v.iv)},key,b64(v.data));
@@ -51,7 +51,7 @@ document.getElementById('unlock').addEventListener('click',async()=>{
 });
 document.getElementById('code').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('unlock').click();});
 (async()=>{const saved=localStorage.getItem('test-access-code');if(saved){try{await tryUnlock(saved,false);}catch(e){localStorage.removeItem('test-access-code');}}})();
-if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{});}
+if('serviceWorker' in navigator){let ricaricata=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!ricaricata){ricaricata=true;location.reload();}});navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});}
 </script>
 </body>
 </html>
